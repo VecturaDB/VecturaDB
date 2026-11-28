@@ -227,6 +227,8 @@ A client that needs to know which server it talks to reads `GET /api/v2/pre-flig
 
 With [API keys](docs/mintlify/guides/deploy/client-server-mode.mdx), only a request with a valid key gets the block. Chroma does not send the block, and the clients of Chroma ignore it. `GET /api/v2/version` answers `1.0.0`, as Chroma does.
 
+On the single node, `GET /api/v2/collections/{crn}` answers the collection named by a CRN, `resource_name:database:collection` with the resource name of its tenant, or 404; the single node of Chroma does not answer it.
+
 ## Telemetry
 
 Telemetry is off by default. Setting `ANONYMIZED_TELEMETRY=TRUE` turns on the anonymized telemetry inherited from Chroma (PostHog, Python package only). The server binary sends none.
