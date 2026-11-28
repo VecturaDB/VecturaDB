@@ -36,7 +36,7 @@ import chromadb
 client = chromadb.HttpClient(host="localhost", port=8000)
 ```
 
-While only previews exist, `pip install VecturaDB` installs the newest preview. Once `1.0.0` is out, install a preview with its exact version, for example `pip install VecturaDB==1.0.0rc4`: `--pre` takes the previews of the dependencies too, and a preview of httpx breaks the client.
+While only previews exist, `pip install VecturaDB` installs the newest preview. Once `1.0.0` is out, install a preview with its exact version, for example `pip install VecturaDB==1.0.0rc11`: `--pre` takes the previews of the dependencies too, and a preview of httpx breaks the client.
 
 ### Packages that depend on chromadb
 
@@ -148,7 +148,7 @@ docker run -p 127.0.0.1:8000:8000 -v ./data:/data -e CHROMA_EXECUTOR__LOCAL__SPA
 - During a bulk load, the reads of a SPANN collection slow down until its records reach the files of the index: each read also goes through the records that wait for a flush, about 10 ms more for every 1,000 of them with 64 dimensions in our tests, more with larger vectors and documents. A lower `compaction_interval_sec` keeps them fewer.
 - A search of a SPANN collection takes the `read_level` of distributed Chroma. `index_only` reads no log: it answers what the last flush holds, so it does not see the records written after it, answers the old version of a record updated after it, and can still find a record deleted after it. `index_and_bounded_wal` also reads the first `executor: local: bounded_wal_limit` records after the flush. Unlike distributed Chroma, filters and sparse ranks read the current data of the records: a filter judges an updated record by its new metadata and leaves out a deleted one. `get` and `query` have no read level, as in distributed Chroma.
 - A write to a SPANN collection whose log holds `log: sqlite: num_records_before_backpressure` records after its last flush, 100,000 by default as in distributed Chroma, is refused until a flush takes them, with the answer of distributed Chroma: 429, `log needs compaction before accepting more writes; please backoff exponentially and retry`. Unlike distributed Chroma, the answer also has the header `Retry-After`: the seconds, at least 1, until the end of the flushes that should take the log under the limit, estimated from the rounds of the compactor.
-- Chroma 1.5.9 and VecturaDB 1.0.0-preview.3.post1 open a data path with SPANN collections and serve the other collections as before. A SPANN collection answers there with an error, 500: do not write to it with them. Deleting it there works; VecturaDB removes its files at the next startup.
+- Chroma 1.5.9 opens a data path with SPANN collections and serves the other collections as before. A SPANN collection answers there with an error, 500: do not write to it with Chroma 1.5.9. Deleting it there works, but its files stay in the data path, in `tenant/<tenant>/database/<database id>/collection/<collection id>`: VecturaDB does not remove them. At its start it names them in a warning of its log, which `vecturadb run` writes without a configuration file, or with `stdout_tracing: true` in it; remove them by hand once they are not needed.
 
 ## Conditional transactions
 
