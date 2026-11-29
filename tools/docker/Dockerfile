@@ -54,6 +54,9 @@ LABEL org.opencontainers.image.title="VecturaDB" \
       org.opencontainers.image.url="https://vecturadb.org" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.revision="${REVISION}"
+# config.yaml turns on the log of the server on stdout, as `vecturadb run` without a configuration file; RUST_LOG keeps
+# its warnings and errors: without it, the filter of the server writes about 3 KB for each request.
+ENV RUST_LOG=warn
 COPY tools/docker/config.yaml /config.yaml
 COPY --from=builder /vecturadb /usr/local/bin/vecturadb
 RUN ln -s vecturadb /usr/local/bin/chroma
