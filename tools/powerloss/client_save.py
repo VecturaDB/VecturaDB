@@ -8,7 +8,7 @@ def call(m, p, body=None):
     r = urllib.request.Request(B + p, method=m, data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(r, timeout=60) as f: return json.loads(f.read() or b"null")
-    except urllib.error.HTTPError as e: raise RuntimeError(f"{e.code} {e.read()[:300]!r}")
+    except urllib.error.HTTPError as e: raise RuntimeError(f"{e.code} {e.read()!r}")
 emb = lambda i: [i / 3000, (i % 7) / 7, (i % 11) / 11]
 if sys.argv[1] == "write":
     c = call("POST", "/collections", {"name": "col", "get_or_create": True})
