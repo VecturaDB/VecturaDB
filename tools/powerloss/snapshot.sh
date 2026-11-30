@@ -15,9 +15,18 @@ for r in $(seq "$1"); do
   mount_lz /real || exit 1
   up /cfg.yaml || exit 1
   k=$((8 + RANDOM % 15))
-  python3 /client_save.py write 25 > /tmp/acks & w=$!
-  until [ "$(tail -1 /tmp/acks 2>/dev/null || echo 0)" -ge "$k" ] 2>/dev/null; do sleep 0.05; done
-  n=$(tail -1 /tmp/acks); cp -a /real /snap
+  # Emptied here, before the writer starts: the writer empties it only once it runs, and if it runs late, the first check
+  # would read the last batch of the round before.
+  : > /tmp/acks
+  python3 /client_save.py write 25 > /tmp/acks 2> /tmp/writer.log & w=$!
+  until [ "$(tail -1 /tmp/acks 2>/dev/null || echo 0)" -ge "$k" ] 2>/dev/null; do kill -0 $w 2>/dev/null || break; sleep 0.05; done
+  n=$(tail -1 /tmp/acks)
+  if ! [ "$n" -ge "$k" ] 2>/dev/null; then
+    echo "round $r k=$k n=$n: FAIL the writer stopped before the batch $k"; sed 's/^/  /' /tmp/writer.log
+    echo "round $r: log of the server"; tail -40 /tmp/srv.log | sed 's/^/  /'; fail=$((fail+1))
+    wait $w 2>/dev/null; pkill -9 -f "vecturadb run"; sleep 1; stop_lz || exit 1; continue
+  fi
+  cp -a /real /snap
   kill $w 2>/dev/null; wait $w 2>/dev/null; pkill -9 -f "vecturadb run"; sleep 1; stop_lz || exit 1
   up /cfg2.yaml || { echo "round $r k=$k n=$n: FAIL server"; fail=$((fail+1)); continue; }
   out=$(python3 /client_save.py read "$n" 2>&1) && echo "round $r k=$k n=$n: ok" || { echo "round $r k=$k n=$n: FAIL"; echo "$out" | sed 's/^/  /'; echo "round $r: log of the server"; tail -40 /tmp/srv.log | sed 's/^/  /'; fail=$((fail+1)); }
